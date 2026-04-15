@@ -87,11 +87,24 @@
   padding: 0;
   color: var(--color-text);
   z-index: 2;
+  transition: transform var(--transition-base), color var(--transition-base);
 }
 .product-card__wishlist svg {
   width: 1.25rem;
   height: 1.25rem;
-  fill: currentColor;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  transition: fill var(--transition-base), stroke var(--transition-base);
+}
+.product-card__wishlist--active,
+.product-card__wishlist.active {
+  color: var(--wishlist-color, #e63946);
+}
+.product-card__wishlist--active svg,
+.product-card__wishlist.active svg {
+  fill: var(--wishlist-color, #e63946);
+  stroke: var(--wishlist-color, #e63946);
 }
 
 .product-card__quick-add {
