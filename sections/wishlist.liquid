@@ -1,0 +1,217 @@
+{%- comment -%}
+  Section: wishlist.liquid
+  Path: sections/wishlist.liquid
+  Description: Renders the wishlist page content by fetching products from localStorage
+               and displaying them using the existing product-card snippet.
+{%- endcomment -%}
+
+{{ 'component-wishlist.css' | asset_url | stylesheet_tag }}
+
+<div class="wishlist-page" id="wishlist-page">
+  <div class="wishlist-page__header">
+    <h1 class="wishlist-page__title">{{ 'sections.wishlist.title' | t | default: 'My Wishlist' }}</h1>
+    <p class="wishlist-page__count" id="wishlist-count">
+      {{ 'sections.wishlist.items_count' | t: count: 0 | default: '0 items' }}
+    </p>
+  </div>
+
+  <div class="wishlist-page__content">
+    <div class="wishlist-grid" id="wishlist-grid">
+      {%- comment -%}
+        Products will be dynamically rendered here by JavaScript.
+        We use Liquid to prepare a template for rendering product cards.
+      {%- endcomment -%}
+    </div>
+
+    {%- comment -%} Empty state - shown if JS is disabled or during initial load {%- endcomment -%}
+    <div class="wishlist-empty" id="wishlist-empty" style="display: none;">
+      <div class="wishlist-empty__icon">
+        {%- render 'icon', name: 'wishlist' -%}
+      </div>
+      <p class="wishlist-empty__message">{{ 'sections.wishlist.empty_message' | t | default: 'Your wishlist is empty' }}</p>
+      <a href="{{ routes.all_products_collection_url }}" class="wishlist-empty__link button">
+        {{ 'sections.wishlist.continue_shopping' | t | default: 'Continue shopping' }}
+      </a>
+    </div>
+  </div>
+</div>
+
+{%- comment -%}
+  Template script tag containing the product card HTML structure.
+  This allows JavaScript to clone and populate this template for each wishlist item.
+{%- endcomment -%}
+<script type="text/template" id="wishlist-product-template">
+  <div class="wishlist-item" data-product-id="{{ '{product_id}' }}">
+    {%- comment -%}
+      We'll fetch product data via AJAX and render the card using the snippet.
+      For now, this is a placeholder that JS will replace.
+    {%- endcomment -%}
+  </div>
+</script>
+
+{% javascript %}
+  // Wishlist section initialization
+  (function() {
+    'use strict';
+
+    const WISHLIST_STORAGE_KEY = 'shopify_wishlist';
+    const gridElement = document.getElementById('wishlist-grid');
+    const emptyElement = document.getElementById('wishlist-empty');
+    const countElement = document.getElementById('wishlist-count');
+
+    /**
+     * Get wishlist from localStorage
+     */
+    function getWishlist() {
+      try {
+        const data = localStorage.getItem(WISHLIST_STORAGE_KEY);
+        return data ? JSON.parse(data) : [];
+      } catch (e) {
+        console.error('Error reading wishlist:', e);
+        return [];
+      }
+    }
+
+    /**
+     * Fetch product data from Shopify Storefront API or render from stored data
+     */
+    async function fetchProductData(productIds) {
+      // If we have stored image and price, we can render directly
+      // Otherwise, we'd need to fetch from API
+      return productIds;
+    }
+
+    /**
+     * Render a product card using the stored wishlist data
+     */
+    function createProductCard(product) {
+      const wrapper = document.createElement('div');
+      wrapper.className = 'wishlist-item';
+      wrapper.dataset.productId = product.id;
+      wrapper.dataset.productHandle = product.handle;
+      
+      // Create the product card HTML structure matching product-card snippet
+      const cardHtml = `
+        <div class="product-card">
+          <div class="product-card__media-wrapper" style="aspect-ratio: 3 / 4;">
+            <a href="/products/${product.handle}" class="product-card__media" tabindex="-1" aria-hidden="true">
+              ${product.featuredImage 
+                ? `<img src="${product.featuredImage}" alt="${product.title}" class="product-card__image product-card__image--primary" loading="lazy" width="600" height="800">`
+                : `<div class="product-card__placeholder"><svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#f5f5f5"/></svg></div>`
+              }
+            </a>
+            <button
+              type="button"
+              class="product-card__wishlist"
+              aria-label="Remove from wishlist: ${product.title}"
+              aria-pressed="true"
+              data-product-id="${product.id}"
+              data-product-handle="${product.handle}"
+              data-product-title="${product.title}"
+              data-product-price="${product.price}"
+              data-product-image="${product.featuredImage || ''}"
+              data-variant-id="${product.variantId || ''}"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+              </svg>
+            </button>
+          </div>
+          <div class="product-card__info">
+            <h3 class="product-card__title">
+              <a href="/products/${product.handle}">${product.title}</a>
+            </h3>
+            <div class="product-card__prices">
+              <span class="product-card__price">${formatMoney(product.price)}</span>
+            </div>
+          </div>
+        </div>
+      `;
+      
+      wrapper.innerHTML = cardHtml;
+      return wrapper;
+    }
+
+    /**
+     * Format money value
+     */
+    function formatMoney(cents) {
+      if (!cents) return '$0.00';
+      const amount = typeof cents === 'string' ? parseFloat(cents) : cents;
+      if (typeof window.Shopify !== 'undefined' && window.Shopify.formatMoney) {
+        return window.Shopify.formatMoney(amount);
+      }
+      // Fallback format
+      return '$' + (amount / 100).toFixed(2);
+    }
+
+    /**
+     * Update wishlist count display
+     */
+    function updateCount(count) {
+      if (countElement) {
+        countElement.textContent = `${count} ${count === 1 ? 'item' : 'items'}`;
+      }
+    }
+
+    /**
+     * Render wishlist
+     */
+    function renderWishlist() {
+      const wishlist = getWishlist();
+      
+      if (!gridElement || !emptyElement) return;
+
+      // Clear existing content
+      gridElement.innerHTML = '';
+
+      if (wishlist.length === 0) {
+        gridElement.style.display = 'none';
+        emptyElement.style.display = 'flex';
+        updateCount(0);
+        return;
+      }
+
+      gridElement.style.display = 'grid';
+      emptyElement.style.display = 'none';
+      updateCount(wishlist.length);
+
+      // Render each product
+      wishlist.forEach(product => {
+        const card = createProductCard(product);
+        gridElement.appendChild(card);
+      });
+
+      // Re-initialize wishlist buttons for newly rendered cards
+      if (window.ShopifyWishlist && typeof window.ShopifyWishlist.initializeWishlistButtons === 'function') {
+        // Trigger re-initialization
+        const event = new Event('wishlist:rendered');
+        document.dispatchEvent(event);
+      }
+    }
+
+    // Listen for wishlist updates
+    window.addEventListener('wishlist:updated', function(e) {
+      renderWishlist();
+    });
+
+    // Initial render on page load
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', renderWishlist);
+    } else {
+      renderWishlist();
+    }
+  })();
+{% endjavascript %}
+
+{% schema %}
+{
+  "name": "t:sections.wishlist.name",
+  "settings": [],
+  "presets": [
+    {
+      "name": "t:sections.wishlist.presets.name"
+    }
+  ]
+}
+{% endschema %}

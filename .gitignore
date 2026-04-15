@@ -4,4 +4,10 @@ assets/*.css
 assets/*.js
 sections/*.liquid
 templates/*.json
+
+# Except wishlist files (explicitly track these)
+!assets/component-wishlist.css
+!assets/component-wishlist.js
+!sections/wishlist.liquid
+!templates/page.wishlist.json
 ```
