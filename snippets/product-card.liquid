@@ -45,6 +45,13 @@
   endif
 
   comment
+    ── Wishlist state — will be determined by JavaScript based on localStorage ──
+    Note: is_wishlisted variable can be passed from parent template/section
+    but primary state management is handled client-side via JS
+  endcomment
+  assign is_wishlisted = is_wishlisted | default: false
+
+  comment
     ── Sizes removed per user request ──
   endcomment
 -%}
@@ -116,11 +123,18 @@
     {%- if show_wishlist -%}
       <button
         type="button"
-        class="product-card__wishlist"
+        class="product-card__wishlist{% if is_wishlisted %} product-card__wishlist--active{% endif %}"
         aria-label="{{ 'products.product.add_to_wishlist' | t }}: {{ product.title | escape }}"
+        aria-pressed="{% if is_wishlisted %}true{% else %}false{% endif %}"
+        data-product-id="{{ product.id }}"
+        data-product-handle="{{ product.handle }}"
+        data-product-title="{{ product.title | escape }}"
+        data-product-price="{{ target_variant.price }}"
+        data-product-image="{{ first_image | default: product.featured_image | image_url: width: 600 }}"
+        data-variant-id="{{ target_variant.id }}"
       >
         <span class="visually-hidden">{{ 'products.product.add_to_wishlist' | t }}</span>
-        {%- render 'icon', name: 'bookmark', aria_hidden: true -%}
+        {%- render 'icon', name: 'wishlist', aria_hidden: true -%}
       </button>
     {%- endif -%}
 

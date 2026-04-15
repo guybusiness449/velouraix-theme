@@ -515,6 +515,16 @@
     },
     "announcement_bar": {
       "aria_label": "Announcement"
+    },
+    "wishlist": {
+      "name": "Wishlist",
+      "title": "My Wishlist",
+      "items_count": "{{ count }} items",
+      "empty_message": "Your wishlist is empty",
+      "continue_shopping": "Continue shopping",
+      "presets": {
+        "name": "Wishlist"
+      }
     }
   }
 }
